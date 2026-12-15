@@ -1,0 +1,91 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useBaby } from "@/components/baby-provider";
+import { BackLink, primaryButton } from "@/components/ui";
+import { ideas, skills } from "@/lib/sample-data";
+import { skillView, toggleSkill } from "@/lib/skills";
+
+export default function SkillsPage() {
+  const router = useRouter();
+  const { baby, skillIds, setSkillIds } = useBaby();
+  if (!baby) return null;
+
+  const view = skillView(skills, baby.ageMonths, skillIds);
+  const tap = (id: string) => setSkillIds(toggleSkill(skillIds, id));
+  const firstHidden = view.hidden[0];
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <BackLink href="/">Back</BackLink>
+      <h1 className="mt-4 text-2xl font-bold text-slate-900">What does {baby.name} do these days?</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Things many babies do around {baby.ageMonths} months. Tap any that fit. There is no right answer.
+      </p>
+
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        {view.main.map((s) => {
+          const on = skillIds.includes(s.id);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => tap(s.id)}
+              className={`rounded-xl border-2 p-4 text-left font-medium text-slate-900 ${
+                on ? "border-amber-500 bg-amber-100" : "border-slate-200 bg-white"
+              }`}
+            >
+              {on && <span aria-hidden="true">&#10003; </span>}
+              {s.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {view.later.length > 0 && (
+        <>
+          <h2 className="mt-6 text-base font-semibold text-slate-900">Maybe {baby.name} does these too?</h2>
+          {view.suggestedBecause && (
+            <p className="mt-1 text-xs text-slate-600">
+              Picked because you tapped &quot;{view.suggestedBecause.label}&quot;.
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {view.later.map((s) => {
+              const on = skillIds.includes(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => tap(s.id)}
+                  className={`rounded-full border-2 px-4 py-3 text-sm text-slate-900 ${
+                    on ? "border-amber-500 bg-amber-100 font-medium" : "border-slate-200 bg-white"
+                  }`}
+                >
+                  {on && <span aria-hidden="true">&#10003; </span>}
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      <p className="mt-4 text-xs text-slate-500">
+        {firstHidden &&
+          `We hid earlier skills, like ${firstHidden.plain}, because ${baby.name} already does later ones. `}
+        {skillIds.length > 0 && `${skillIds.length} picked.`}
+      </p>
+
+      <button
+        type="button"
+        onClick={() => router.push(`/idea/${ideas[0].id}`)}
+        className={`${primaryButton} mt-auto py-4`}
+      >
+        Show me one idea
+      </button>
+    </div>
+  );
+}

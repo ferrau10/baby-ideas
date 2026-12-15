@@ -1,0 +1,55 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { useBaby } from "@/components/baby-provider";
+import { BackLink, card, smallOutline, smallPrimary } from "@/components/ui";
+import { findIdea, ideas } from "@/lib/sample-data";
+import { fill } from "@/lib/text";
+
+function Worked() {
+  const { baby } = useBaby();
+  const idea = findIdea(useSearchParams().get("idea") ?? "") ?? ideas[0];
+  if (!baby) return null;
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <BackLink href={`/idea/${idea.id}`}>Back</BackLink>
+      <div className="mt-6 text-center">
+        <div className="text-5xl" aria-hidden="true">
+          &#127881;
+        </div>
+        <h1 className="mt-2 text-2xl font-bold text-slate-900">Lovely, saved for {baby.name}</h1>
+        <p className="mt-1 text-sm text-slate-600">Saved on this phone</p>
+      </div>
+
+      <div className={`${card} mt-6 p-5`}>
+        <h2 className="font-semibold text-slate-900">What {baby.name} is working on</h2>
+        <p className="mt-2 text-slate-700">{fill(idea.workingOn, baby.name)}</p>
+      </div>
+
+      <div className={`${card} mt-4 p-5`}>
+        <h2 className="font-semibold text-slate-900">Next time you could try</h2>
+        <p className="mt-2 text-slate-700">{fill(idea.nextTry, baby.name)}</p>
+      </div>
+
+      <div className="mt-auto space-y-3 pt-6">
+        <Link href="/share" className={smallPrimary}>
+          Send to your partner
+        </Link>
+        <Link href="/" className={smallOutline}>
+          Done
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export default function WorkedPage() {
+  return (
+    <Suspense>
+      <Worked />
+    </Suspense>
+  );
+}

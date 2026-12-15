@@ -1,8 +1,72 @@
-export default function Home() {
+"use client";
+
+import Link from "next/link";
+import { useBaby } from "@/components/baby-provider";
+import { Disclaimer, card, primaryButton } from "@/components/ui";
+import { findIdea } from "@/lib/sample-data";
+import { useNow } from "@/lib/use-now";
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function dayLabel(d: Date, now: Date): string {
+  const days = Math.round(
+    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+      new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /
+      86400000,
+  );
+  const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (days === 0) return `Today, ${time}`;
+  if (days === 1) return `Yesterday, ${time}`;
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${time}`;
+}
+
+export default function HomePage() {
+  const { baby, last } = useBaby();
+  const now = useNow();
+
+  if (!baby) return null;
+  const lastIdea = last ? findIdea(last.ideaId) : undefined;
+
   return (
-    <div className="flex flex-1 flex-col items-center justify-center text-center">
-      <h1 className="text-3xl font-bold">Baby Ideas</h1>
-      <p className="mt-3 text-lg text-stone-600">One simple play idea, right now.</p>
+    <div className="flex flex-1 flex-col">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold text-amber-800">Baby ideas</span>
+        <Link href="/share" className="py-2 text-sm text-amber-800 underline">
+          Share with your partner
+        </Link>
+      </div>
+
+      <div className="mt-8">
+        <p className="min-h-6 text-slate-600">
+          {now ? `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}` : ""}
+        </p>
+        <h1 className="mt-1 text-2xl font-bold text-slate-900">What is {baby.name} up to right now?</h1>
+        <p className="mt-2 text-slate-600">
+          {baby.name} is {baby.ageMonths} months. Tap what your baby does and you get one idea in a few seconds.
+        </p>
+      </div>
+
+      <Link href="/skills" className={`${primaryButton} mt-6 py-5`}>
+        Get an idea for now
+      </Link>
+
+      {last && lastIdea && now && (
+        <div className="mt-8">
+          <h2 className="text-sm font-semibold text-slate-700">Last idea you tried</h2>
+          <Link href={`/idea/${lastIdea.id}`} className={`${card} mt-2 block p-4 text-left`}>
+            <p className="font-semibold text-slate-900">{lastIdea.title}</p>
+            <p className="text-sm text-slate-600">
+              {dayLabel(new Date(last.at), now)} · {last.outcome === "worked" ? "worked" : "didn't work"}
+            </p>
+          </Link>
+        </div>
+      )}
+
+      <Link href="/start" className="mt-4 self-start py-2 text-sm text-slate-500 underline">
+        Not {baby.name}? Change baby
+      </Link>
+      <Disclaimer />
     </div>
   );
 }
