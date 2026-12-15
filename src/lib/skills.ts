@@ -81,3 +81,15 @@ export function skillView(all: Skill[], ageMonths: number, tappedIds: string[]):
 export function toggleSkill(tappedIds: string[], id: string): string[] {
   return tappedIds.includes(id) ? tappedIds.filter((t) => t !== id) : [...tappedIds, id];
 }
+
+/**
+ * The skills the baby is into now, in the order they were tapped: tapped skills, minus any that a later
+ * tapped skill replaces (crawls, once walks is tapped).
+ */
+export function currentSkills(all: Skill[], tappedIds: string[]): Skill[] {
+  const replaced = new Set(all.filter((s) => tappedIds.includes(s.id)).flatMap((s) => s.replaces));
+  return tappedIds
+    .filter((id) => !replaced.has(id))
+    .map((id) => all.find((s) => s.id === id))
+    .filter((s): s is Skill => s !== undefined);
+}

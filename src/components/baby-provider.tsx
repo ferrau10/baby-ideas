@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { birthDateForAge } from "@/lib/baby";
 import { pickIdea, type Idea, type Shown } from "@/lib/ideas";
 import { ideas as demoIdeas, skills as demoSkills } from "@/lib/sample-data";
@@ -93,7 +93,11 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
   const [load, setLoad] = useState<Load>({ status: "loading", configured: true, baby: null });
   const [attempt, setAttempt] = useState(0);
 
+  // The partner's page (/j/...) has no baby of its own on this phone, so it loads nothing here.
+  const isPartnerPage = usePathname().startsWith("/j/");
+
   useEffect(() => {
+    if (isPartnerPage) return;
     let cancelled = false;
     fetch("/api/baby", { cache: "no-store" })
       .then(async (res) => {
@@ -105,7 +109,7 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, isPartnerPage]);
 
   const demo = load.status === "ready" && !load.configured;
   const baby = demo ? local.demoBaby : load.baby;
@@ -273,6 +277,8 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
     }),
     [baby, demo, local.skillIds, local.last, remoteLast, remote, retrySkills, tapSkill, load.status, startBaby, nextIdea, rate],
   );
+
+  if (isPartnerPage) return <>{children}</>;
 
   if (load.status === "error") {
     return (

@@ -51,3 +51,23 @@ export async function currentBaby(now = new Date()): Promise<BabyInfo | null> {
   const family = await currentFamily();
   return family ? { name: family.name, ageMonths: ageInMonths(family.birthDate, now) } : null;
 }
+
+/**
+ * The owner secret from this phone's cookie, but only if it belongs to a real family.
+ * Used to build the private restore link in Settings.
+ */
+export async function currentOwnerSecret(): Promise<string | null> {
+  const family = await currentFamily();
+  if (!family) return null;
+  return (await cookies()).get(OWNER_COOKIE)?.value ?? null;
+}
+
+/** Puts a baby on this phone from an owner secret (the restore link). False if the secret matches no family. */
+export async function restoreFromSecret(secret: unknown): Promise<boolean> {
+  if (typeof secret !== "string" || secret.length === 0 || secret.length > 200) return false;
+  const { data, error } = await getSupabase().from("families").select("id").eq("owner_secret_hash", hashSecret(secret)).maybeSingle();
+  if (error) throw new Error("Could not read the family.");
+  if (!data) return false;
+  await setOwnerCookie(secret);
+  return true;
+}

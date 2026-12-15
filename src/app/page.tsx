@@ -64,6 +64,9 @@ export default function HomePage() {
       <Link href="/start" className="mt-4 self-start py-2 text-sm text-slate-500 underline">
         Not {baby.name}? Change baby
       </Link>
+      <Link href="/settings" className="self-start py-2 text-sm text-slate-500 underline">
+        Settings
+      </Link>
       <Disclaimer />
     </div>
   );

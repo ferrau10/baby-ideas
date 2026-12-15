@@ -1,4 +1,4 @@
-import type { Skill } from "./skills";
+import { currentSkills, type Skill } from "./skills";
 
 /** How many of the newest skills the note talks about. */
 const MAX_SKILLS = 2;
@@ -13,13 +13,7 @@ function join(items: string[]): string {
  * (crawls, once walks is tapped) is left out, because it is already covered by them.
  */
 export function newestSkills(skills: Skill[], tappedIds: string[], max = MAX_SKILLS): Skill[] {
-  const replaced = new Set(skills.filter((s) => tappedIds.includes(s.id)).flatMap((s) => s.replaces));
-  return tappedIds
-    .filter((id) => !replaced.has(id))
-    .map((id) => skills.find((s) => s.id === id))
-    .filter((s): s is Skill => s !== undefined)
-    .reverse()
-    .slice(0, max);
+  return currentSkills(skills, tappedIds).reverse().slice(0, max);
 }
 
 /**
