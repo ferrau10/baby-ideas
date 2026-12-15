@@ -1,15 +1,33 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBaby } from "@/components/baby-provider";
 import { BackLink, primaryButton } from "@/components/ui";
-import { ideas } from "@/lib/sample-data";
 import { skillView } from "@/lib/skills";
 
 export default function SkillsPage() {
   const router = useRouter();
-  const { baby, skills, skillIds, skillsStatus, skillsSaveError, retrySkills, tapSkill: tap } = useBaby();
+  const { baby, skills, skillIds, skillsStatus, skillsSaveError, retrySkills, tapSkill: tap, nextIdea } = useBaby();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
   if (!baby) return null;
+
+  async function showIdea() {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    const result = await nextIdea();
+    if (!result.ok) {
+      setMessage("We could not find an idea just now. Please try again.");
+    } else if (!result.idea) {
+      setMessage(`We have no idea that fits ${baby?.name} yet. Please come back soon.`);
+    } else {
+      router.push(`/idea/${result.idea.id}`);
+      return;
+    }
+    setBusy(false);
+  }
 
   if (skillsStatus !== "ready" || skills.length === 0) {
     return (
@@ -113,12 +131,18 @@ export default function SkillsPage() {
         {skillIds.length > 0 && `${skillIds.length} picked.`}
       </p>
 
+      {message && (
+        <p role="status" className="mt-4 text-center text-sm text-slate-700">
+          {message}
+        </p>
+      )}
       <button
         type="button"
-        onClick={() => router.push(`/idea/${ideas[0].id}`)}
-        className={`${primaryButton} mt-auto py-4`}
+        onClick={showIdea}
+        disabled={busy}
+        className={`${primaryButton} mt-auto py-4 disabled:opacity-60`}
       >
-        Show me one idea
+        {busy ? "Finding an idea..." : "Show me one idea"}
       </button>
     </div>
   );

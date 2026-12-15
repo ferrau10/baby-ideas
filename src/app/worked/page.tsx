@@ -5,13 +5,21 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useBaby } from "@/components/baby-provider";
 import { BackLink, card, smallOutline, smallPrimary } from "@/components/ui";
-import { findIdea, ideas } from "@/lib/sample-data";
+import { useIdea } from "@/lib/use-idea";
 import { fill } from "@/lib/text";
 
 function Worked() {
   const { baby } = useBaby();
-  const idea = findIdea(useSearchParams().get("idea") ?? "") ?? ideas[0];
+  const slug = useSearchParams().get("idea") ?? "";
+  const { idea } = useIdea(slug);
   if (!baby) return null;
+  if (!idea) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <BackLink href="/">Back</BackLink>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-1 flex-col">

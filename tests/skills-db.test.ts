@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import seed from "../supabase/seed/skills.json";
 import { skills as demoSkills } from "../src/lib/sample-data";
 import { rowToSkill, type SkillRow } from "../src/lib/skills";
+import { fakeDb } from "./fake-db";
 import { loadSkills, loadTappedSkills, saveSkillTap } from "../src/lib/skills-db";
 
 describe("rowToSkill", () => {
@@ -28,31 +29,6 @@ describe("skills seed", () => {
     expect(rows.find((r) => r.slug === "walks")?.replaces).toContain("crawls");
   });
 });
-
-// A tiny stand-in for the database client that records what was asked.
-function fakeDb(handlers: Record<string, (op: string, args: unknown[]) => unknown>) {
-  const calls: string[] = [];
-  const db = {
-    from(table: string) {
-      const chain: Record<string, unknown> = {};
-      const ops: string[] = [];
-      const done = () => handlers[table]?.(ops.join("."), []) ?? { data: null, error: null };
-      const proxy: unknown = new Proxy(chain, {
-        get(_t, prop: string) {
-          if (prop === "then") return (res: (v: unknown) => void) => res(done());
-          return (...args: unknown[]) => {
-            ops.push(prop + ":" + JSON.stringify(args));
-            calls.push(table + "." + prop + ":" + JSON.stringify(args));
-            if (prop === "maybeSingle") return Promise.resolve(done());
-            return proxy;
-          };
-        },
-      });
-      return proxy;
-    },
-  };
-  return { db: db as never, calls };
-}
 
 describe("skills from the database", () => {
   it("loads skills in order", async () => {

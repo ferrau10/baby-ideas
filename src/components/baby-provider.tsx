@@ -3,13 +3,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { birthDateForAge } from "@/lib/baby";
-import { skills as demoSkills } from "@/lib/sample-data";
+import { pickIdea, type Idea, type Shown } from "@/lib/ideas";
+import { ideas as demoIdeas, skills as demoSkills } from "@/lib/sample-data";
 import { toggleSkill, type Skill } from "@/lib/skills";
 
 export type Baby = { name: string; ageMonths: number };
 export type LastIdea = { ideaId: string; outcome: "worked" | "didnt"; at: string };
 
-type Local = { demoBaby: Baby | null; skillIds: string[]; last: LastIdea | null };
+type Local = { demoBaby: Baby | null; skillIds: string[]; last: LastIdea | null; shown: Shown[] };
+export type NextIdea = { ok: true; idea: Idea | null } | { ok: false };
 type StartResult = { ok: true } | { ok: false; error: string };
 
 type Ctx = {
@@ -30,11 +32,13 @@ type Ctx = {
   retrySkills: () => void;
   /** Taps or un-taps a skill and saves it. */
   tapSkill: (id: string) => void;
+  /** Picks ONE idea for now. `avoid` is the idea on screen. idea is null when nothing fits. */
+  nextIdea: (avoid?: string) => Promise<NextIdea>;
   rate: (ideaId: string, outcome: LastIdea["outcome"]) => void;
 };
 
 const KEY = "baby-ideas-sample";
-const empty: Local = { demoBaby: null, skillIds: [], last: null };
+const empty: Local = { demoBaby: null, skillIds: [], last: null, shown: [] };
 
 /*
  * The baby is saved in the database and remembered with a private cookie.
@@ -163,13 +167,13 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ name, birthDate: date }),
       });
       if (res.status === 503 && ((await res.clone().json().catch(() => null)) as { error?: string } | null)?.error === "not_configured") {
-        write({ demoBaby: { name, ageMonths }, skillIds: [], last: null });
+        write({ ...empty, demoBaby: { name, ageMonths } });
         setLoad({ status: "ready", configured: false, baby: null });
         return { ok: true };
       }
       const data = (await res.json()) as { baby?: Baby; error?: string };
       if (!res.ok || !data.baby) return { ok: false, error: data.error ?? "We could not save just now. Please try again." };
-      write({ demoBaby: null, skillIds: [], last: null });
+      write(empty);
       setRemote(remoteLoading);
       setSkillsAttempt((a) => a + 1);
       setLoad({ status: "ready", configured: true, baby: data.baby });
@@ -179,6 +183,40 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const nextIdea = useCallback<Ctx["nextIdea"]>(
+    async (avoid) => {
+      if (demo) {
+        if (!baby) return { ok: false };
+        const s = read();
+        const now = new Date();
+        const idea = pickIdea({
+          ideas: demoIdeas,
+          ageMonths: baby.ageMonths,
+          skills: demoSkills,
+          tappedSkillIds: s.skillIds,
+          shown: s.shown,
+          feedback: s.last ? [{ ideaId: s.last.ideaId, outcome: s.last.outcome === "worked" ? "worked" : "didnt_work" }] : [],
+          now,
+          avoid: avoid ? [avoid] : [],
+        });
+        if (idea) write({ ...s, shown: [...s.shown, { ideaId: idea.id, at: now.toISOString() }].slice(-100) });
+        return { ok: true, idea };
+      }
+      try {
+        const res = await fetch("/api/idea/next", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(avoid ? { avoid } : {}),
+        });
+        if (!res.ok) return { ok: false };
+        const data = (await res.json()) as { idea: Idea | null };
+        return { ok: true, idea: data.idea };
+      } catch {
+        return { ok: false };
+      }
+    },
+    [demo, baby],
+  );
   const rate = useCallback(
     (ideaId: string, outcome: LastIdea["outcome"]) =>
       write({ ...read(), last: { ideaId, outcome, at: new Date().toISOString() } }),
@@ -198,9 +236,10 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
       ready: load.status === "ready",
       demo,
       startBaby,
+      nextIdea,
       rate,
     }),
-    [baby, demo, local.skillIds, local.last, remote, retrySkills, tapSkill, load.status, startBaby, rate],
+    [baby, demo, local.skillIds, local.last, remote, retrySkills, tapSkill, load.status, startBaby, nextIdea, rate],
   );
 
   if (load.status === "error") {
