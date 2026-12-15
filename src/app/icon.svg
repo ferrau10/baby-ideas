@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Baby ideas">
+  <rect width="512" height="512" fill="#f59e0b"/>
+  <circle cx="106" cy="272" r="28" fill="#fde2c0" stroke="#7c4a1d" stroke-width="14"/>
+  <circle cx="406" cy="272" r="28" fill="#fde2c0" stroke="#7c4a1d" stroke-width="14"/>
+  <circle cx="256" cy="272" r="150" fill="#fde2c0" stroke="#7c4a1d" stroke-width="14"/>
+  <path d="M226 126 Q232 78 270 92 Q300 104 282 134" fill="none" stroke="#7c4a1d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="206" cy="252" r="15" fill="#7c4a1d"/>
+  <circle cx="306" cy="252" r="15" fill="#7c4a1d"/>
+  <circle cx="176" cy="302" r="20" fill="#fca5a5" opacity="0.7"/>
+  <circle cx="336" cy="302" r="20" fill="#fca5a5" opacity="0.7"/>
+  <path d="M208 316 Q256 368 304 316" fill="none" stroke="#7c4a1d" stroke-width="14" stroke-linecap="round"/>
+</svg>

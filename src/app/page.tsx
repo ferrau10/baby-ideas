@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useBaby } from "@/components/baby-provider";
+import { InstallHint } from "@/components/install-hint";
 import { Disclaimer, card, primaryButton } from "@/components/ui";
 import { useNow } from "@/lib/use-now";
 
@@ -60,6 +61,8 @@ export default function HomePage() {
           </Link>
         </div>
       )}
+
+      <InstallHint />
 
       <Link href="/start" className="mt-4 self-start py-2 text-sm text-slate-500 underline">
         Not {baby.name}? Change baby
