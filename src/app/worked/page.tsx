@@ -7,9 +7,10 @@ import { useBaby } from "@/components/baby-provider";
 import { BackLink, card, smallOutline, smallPrimary } from "@/components/ui";
 import { useIdea } from "@/lib/use-idea";
 import { fill } from "@/lib/text";
+import { workingOnNote } from "@/lib/working-on";
 
 function Worked() {
-  const { baby } = useBaby();
+  const { baby, skills, skillIds } = useBaby();
   const slug = useSearchParams().get("idea") ?? "";
   const { idea } = useIdea(slug);
   if (!baby) return null;
@@ -20,6 +21,9 @@ function Worked() {
       </div>
     );
   }
+
+  // What the baby is working on comes from the newest skills; the idea's own note is the fallback.
+  const note = workingOnNote(baby.name, skills, skillIds) ?? fill(idea.workingOn, baby.name);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -34,7 +38,7 @@ function Worked() {
 
       <div className={`${card} mt-6 p-5`}>
         <h2 className="font-semibold text-slate-900">What {baby.name} is working on</h2>
-        <p className="mt-2 text-slate-700">{fill(idea.workingOn, baby.name)}</p>
+        <p className="mt-2 text-slate-700">{note}</p>
       </div>
 
       <div className={`${card} mt-4 p-5`}>

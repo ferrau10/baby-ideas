@@ -11,9 +11,11 @@ export async function loadSkills(db: SupabaseClient): Promise<Skill[]> {
   return ((data ?? []) as SkillRow[]).map(rowToSkill);
 }
 
-/** The slugs of the skills this family has tapped. */
+/** The slugs of the skills this family has tapped, oldest tap first (so the last ones are the newest). */
 export async function loadTappedSkills(db: SupabaseClient, familyId: string): Promise<string[]> {
-  const { data, error } = await db.from("baby_skills").select("skills(slug)").eq("family_id", familyId);
+  const { data, error } = await db.from("baby_skills").select("created_at, skills(slug)")
+    .eq("family_id", familyId)
+    .order("created_at", { ascending: true });
   if (error) throw new Error("Could not read the tapped skills.");
   const rows = (data ?? []) as unknown as { skills: { slug: string } | { slug: string }[] | null }[];
   return rows.flatMap((r) => (Array.isArray(r.skills) ? r.skills : r.skills ? [r.skills] : [])).map((s) => s.slug);

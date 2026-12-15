@@ -8,7 +8,7 @@ import { ideas as demoIdeas, skills as demoSkills } from "@/lib/sample-data";
 import { toggleSkill, type Skill } from "@/lib/skills";
 
 export type Baby = { name: string; ageMonths: number };
-export type LastIdea = { ideaId: string; outcome: "worked" | "didnt"; at: string };
+export type LastIdea = { ideaId: string; title: string; outcome: "worked" | "didnt"; at: string };
 
 type Local = { demoBaby: Baby | null; skillIds: string[]; last: LastIdea | null; shown: Shown[] };
 export type NextIdea = { ok: true; idea: Idea | null } | { ok: false };
@@ -34,7 +34,8 @@ type Ctx = {
   tapSkill: (id: string) => void;
   /** Picks ONE idea for now. `avoid` is the idea on screen. idea is null when nothing fits. */
   nextIdea: (avoid?: string) => Promise<NextIdea>;
-  rate: (ideaId: string, outcome: LastIdea["outcome"]) => void;
+  /** Saves "worked" or "didn't work" for an idea. Resolves false if it could not be saved. */
+  rate: (idea: { id: string; title: string }, outcome: LastIdea["outcome"]) => Promise<boolean>;
 };
 
 const KEY = "baby-ideas-sample";
@@ -78,6 +79,10 @@ function subscribe(listener: () => void) {
 
 type Load = { status: "loading" | "ready" | "error"; configured: boolean; baby: Baby | null };
 
+type ServerLast = { ideaId: string; title: string; outcome: "worked" | "didnt_work"; at: string };
+const fromServer = (l: ServerLast | null): LastIdea | null =>
+  l ? { ideaId: l.ideaId, title: l.title, outcome: l.outcome === "worked" ? "worked" : "didnt", at: l.at } : null;
+
 type Remote = { status: "loading" | "ready" | "error"; skills: Skill[]; tapped: string[]; saveError: boolean };
 const remoteLoading: Remote = { status: "loading", skills: [], tapped: [], saveError: false };
 
@@ -109,10 +114,19 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
   const [remote, setRemote] = useState<Remote>(remoteLoading);
   const [skillsAttempt, setSkillsAttempt] = useState(0);
   const hasRemoteBaby = load.status === "ready" && load.configured && load.baby !== null;
+  // The idea answered most recently, from the database (null: none yet, or not loaded).
+  const [remoteLast, setRemoteLast] = useState<LastIdea | null>(null);
 
   useEffect(() => {
     if (!hasRemoteBaby) return;
     let cancelled = false;
+    fetch("/api/feedback", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("unavailable");
+        return (await res.json()) as { last: ServerLast | null };
+      })
+      .then((data) => !cancelled && setRemoteLast(fromServer(data.last)))
+      .catch(() => !cancelled && setRemoteLast(null));
     fetch("/api/skills", { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error("unavailable");
@@ -175,6 +189,7 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok || !data.baby) return { ok: false, error: data.error ?? "We could not save just now. Please try again." };
       write(empty);
       setRemote(remoteLoading);
+      setRemoteLast(null);
       setSkillsAttempt((a) => a + 1);
       setLoad({ status: "ready", configured: true, baby: data.baby });
       return { ok: true };
@@ -217,10 +232,27 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
     },
     [demo, baby],
   );
-  const rate = useCallback(
-    (ideaId: string, outcome: LastIdea["outcome"]) =>
-      write({ ...read(), last: { ideaId, outcome, at: new Date().toISOString() } }),
-    [],
+  const rate = useCallback<Ctx["rate"]>(
+    async (idea, outcome) => {
+      if (demo) {
+        write({ ...read(), last: { ideaId: idea.id, title: idea.title, outcome, at: new Date().toISOString() } });
+        return true;
+      }
+      try {
+        const res = await fetch("/api/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ideaId: idea.id, outcome: outcome === "worked" ? "worked" : "didnt_work" }),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json()) as { last: ServerLast | null };
+        setRemoteLast(fromServer(data.last));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [demo],
   );
 
   const value = useMemo<Ctx>(
@@ -232,14 +264,14 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
       skillsSaveError: remote.saveError,
       retrySkills,
       tapSkill,
-      last: local.last,
+      last: demo ? local.last : remoteLast,
       ready: load.status === "ready",
       demo,
       startBaby,
       nextIdea,
       rate,
     }),
-    [baby, demo, local.skillIds, local.last, remote, retrySkills, tapSkill, load.status, startBaby, nextIdea, rate],
+    [baby, demo, local.skillIds, local.last, remoteLast, remote, retrySkills, tapSkill, load.status, startBaby, nextIdea, rate],
   );
 
   if (load.status === "error") {

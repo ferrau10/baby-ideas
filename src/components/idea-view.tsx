@@ -19,10 +19,8 @@ export function IdeaView({ idea, position }: { idea: Idea; position: number }) {
   const isFirst = position === 1;
   const name = baby.name;
 
-  async function another() {
-    if (busy) return;
-    setBusy(true);
-    setMessage("");
+  /** Goes to the next idea. Returns false (with a calm message) if there is none to go to. */
+  async function goToAnother(): Promise<boolean> {
     const result = await nextIdea(idea.id);
     if (!result.ok) {
       setMessage("We could not find another idea just now. Please try again.");
@@ -30,9 +28,37 @@ export function IdeaView({ idea, position }: { idea: Idea; position: number }) {
       setMessage(`That's all the ideas we have for ${name} right now. Come back soon for more.`);
     } else {
       router.push(`/idea/${result.idea.id}?n=${position + 1}`);
+      return true;
+    }
+    return false;
+  }
+
+  async function another() {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    if (!(await goToAnother())) setBusy(false);
+  }
+
+  /** Saves "worked" or "didn't work", then moves on. Stays here with a message if it could not be saved. */
+  async function answer(outcome: "worked" | "didnt") {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    if (!(await rate({ id: idea.id, title: idea.title }, outcome))) {
+      setMessage("We could not save that just now. Please try again.");
+      setBusy(false);
       return;
     }
-    setBusy(false);
+    if (outcome === "worked") {
+      router.push(`/worked?idea=${idea.id}`);
+      return;
+    }
+    if (!isFirst) {
+      router.push("/");
+      return;
+    }
+    if (!(await goToAnother())) setBusy(false);
   }
 
   return (
@@ -84,22 +110,17 @@ export function IdeaView({ idea, position }: { idea: Idea; position: number }) {
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            onClick={() => {
-              rate(idea.id, "worked");
-              router.push(`/worked?idea=${idea.id}`);
-            }}
-            className="rounded-xl bg-green-600 py-3 font-semibold text-white hover:bg-green-700"
+            onClick={() => answer("worked")}
+            disabled={busy}
+            className="rounded-xl bg-green-600 py-3 font-semibold text-white hover:bg-green-700 disabled:opacity-60"
           >
             <span aria-hidden="true">&#128077; </span>Worked
           </button>
           <button
             type="button"
-            onClick={() => {
-              rate(idea.id, "didnt");
-              if (isFirst) void another();
-              else router.push("/");
-            }}
-            className="rounded-xl border border-slate-300 bg-white py-3 font-semibold text-slate-800 hover:bg-slate-50"
+            onClick={() => answer("didnt")}
+            disabled={busy}
+            className="rounded-xl border border-slate-300 bg-white py-3 font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
           >
             Didn&apos;t work
           </button>

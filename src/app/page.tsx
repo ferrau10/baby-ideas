@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useBaby } from "@/components/baby-provider";
 import { Disclaimer, card, primaryButton } from "@/components/ui";
-import { findIdea } from "@/lib/sample-data";
 import { useNow } from "@/lib/use-now";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -26,7 +25,6 @@ export default function HomePage() {
   const now = useNow();
 
   if (!baby) return null;
-  const lastIdea = last ? findIdea(last.ideaId) : undefined;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -51,11 +49,11 @@ export default function HomePage() {
         Get an idea for now
       </Link>
 
-      {last && lastIdea && now && (
+      {last && last.title && now && (
         <div className="mt-8">
           <h2 className="text-sm font-semibold text-slate-700">Last idea you tried</h2>
-          <Link href={`/idea/${lastIdea.id}`} className={`${card} mt-2 block p-4 text-left`}>
-            <p className="font-semibold text-slate-900">{lastIdea.title}</p>
+          <Link href={`/idea/${last.ideaId}`} className={`${card} mt-2 block p-4 text-left`}>
+            <p className="font-semibold text-slate-900">{last.title}</p>
             <p className="text-sm text-slate-600">
               {dayLabel(new Date(last.at), now)} · {last.outcome === "worked" ? "worked" : "didn't work"}
             </p>
