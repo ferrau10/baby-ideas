@@ -2,15 +2,6 @@
 
 Choices made by the founder while designing this product, with the options that were considered.
 
-## Open
-
-### What if Mara opens the app on a new phone?
-- Stage: Build & Launch · raised by AI
-- Context: With no sign-in, Emil's profile lives only on the phone where Mara tapped Start. If she changes phone or clears the browser, it would be lost. This affects the profile and share screens.
-- Options: Accept it for v1 / Private 'restore link' / Let Jonas's link be a co-parent link
-- Recommendation: Pick the private restore link: it keeps 'no sign-in' and protects Emil's profile with little extra work.
-- **Decision:** _open_
-
 ## Decided
 
 ### Persona "Mara, the tired co-parent": is it right?
@@ -92,6 +83,13 @@ Choices made by the founder while designing this product, with the options that 
 - Stage: Build & Launch · chosen in the studio
 - Options: Use these screens / Build from the prototype as is
 - **Decision:** Build from the prototype as is (2026-12-15)
+
+### What if Mara opens the app on a new phone?
+- Stage: Build & Launch · raised by AI
+- Context: With no sign-in, Emil's profile lives only on the phone where Mara tapped Start. If she changes phone or clears the browser, it would be lost. This affects the profile and share screens.
+- Options: Accept it for v1 / Private 'restore link' / Let Jonas's link be a co-parent link
+- Recommendation: Pick the private restore link: it keeps 'no sign-in' and protects Emil's profile with little extra work.
+- **Decision:** Private 'restore link' (2026-12-15)
 
 ## No longer relevant
 

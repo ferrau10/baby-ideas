@@ -1,40 +1,44 @@
 # CLAUDE.md
 
-## What this product is
-Baby Ideas is an installable web app for tired parents of 6-12 month old babies. In about 30 seconds a parent taps what the baby is doing now and gets ONE play idea with everyday objects at home, with a simple drawing. They can tap 'show me another', mark 'worked / didn't work', read a calm no-score note on what the baby is working on, and share a private read-only link with their partner. Main user is Mara (tired co-parent); Jonas is the partner who views; Lena sees a short toy tip only.
+## What this is
+Baby Ideas is an installable web app for a tired parent of a 6-12 month old. In under 30 seconds they get one play idea with everyday objects, matched to what the baby does now (not only age). It also gives a calm note on what the baby is working on, and a private link so the partner can see the same. It is not medical advice and never scores or compares babies.
 
 ## Source of truth for UX
-The clickable prototype in `/prototype` is the UX source of truth. Screens: welcome, home, skills, idea, idea-2, worked, share. Build from it as is (founder decision). Match its flow, copy and layout. Only addition: a name and age-in-months field on first open. If something is unclear, follow the prototype and do not invent new screens or features.
+The clickable prototype in `/prototype` (v3) is the UX source of truth. Screens: welcome, home, skills, idea, idea-2, worked, share. Match its flow, wording, layout and tone. Do not redesign screens or add screens or features not in the prototype. If something is unclear, ask the founder.
 
-## Hard rules
-- **No other service, SDK, account or API key may be added.** That includes error monitoring, analytics, social logins, extra AI providers, email or SMS providers, payment tools, image or file services. Use the built-in features of the chosen platforms or leave it for later.
-- Only these services are allowed:
-  - Hosting: Vercel (no settings).
-  - Database and private link access: Supabase. Settings: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
-  - Domain: none for v1 (use the default Vercel address).
-- `SUPABASE_SERVICE_ROLE_KEY` is used only in server code and is never sent to the browser or committed. Keep a `.env.example` with names only.
-- No sign-in screens. Access works through private keys: an owner key kept on Mara's phone and a separate read-only view key in the partner link. Store only hashes of keys in the database. Keys are 32+ random bytes.
-- Turn data access rules on for every table with no public policies. All reads and writes go through server routes.
-- Never build medical advice, scoring, comparing the baby with others, toy shopping links or buy buttons, photo or video tracking, or community features.
-- Do not build new-phone recovery. It is an open founder decision.
+## Chosen services (binding)
+- Hosting: Vercel. No env vars.
+- Database: Supabase. Env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+- Private share link (no sign-in): Supabase, same env vars as above.
+- Domain: skipped for v1. Use the Vercel default address.
+
+## HARD RULE
+No other service, SDK, account or API key may be added. That means no error monitoring, analytics, social logins, extra AI providers, email or payment providers, or similar. Use the built-in features of Next.js, Vercel and Supabase, or leave the feature for later. If a task seems to need something else, stop and ask the founder.
+
+## Stack
+Next.js (App Router), TypeScript, Tailwind CSS, Supabase (Postgres), deployed on Vercel.
 
 ## Conventions
-- Next.js App Router, TypeScript strict, Tailwind. Mobile-first (design for a 390px wide screen), large tap targets, one main action per screen.
-- Plain, calm, short copy. Plain words for parents. No jargon on screen.
-- Skills logic: first show skills typical for the baby's age; then add later skills based on what was tapped; never ask about skills already surpassed (walking hides crawling). Show about 8-10 at a time.
-- Idea choice: use only ideas whose needed skills the baby has or is working on; avoid recent repeats; rank lower ideas marked 'didn't work'.
-- Every idea includes: title, everyday objects, 2-4 short steps, an SVG drawing, a safety line.
-- Toy tip is text only and optional.
-- Keep code small and readable. Put idea and skill content in one seed file that the founder can review.
-- Work one milestone at a time. Do not start the next one until the current one is verified.
+- `SUPABASE_SERVICE_ROLE_KEY` is used only in server code (route handlers, server actions). Never expose it to the browser and never prefix it with NEXT_PUBLIC.
+- The browser never queries Supabase directly. All data access goes through server code.
+- Every table has data access rules (RLS) turned on with no public policies. Schema changes live in `supabase/migrations`.
+- Identify a baby by a long random token. Store only a hash of it. Keep the owner token in a cookie on the phone. Owner (restore) links and partner view links are different tokens. The view link is read-only.
+- Idea choice uses plain rules, not AI: match tapped skills, skip ideas already shown, skip ideas marked 'didn't work'. Show only ideas with `reviewed = true`.
+- Skills: show those typical for the baby's age first. After taps, add later skills in the same area. Hide skills implied by tapped ones (walks implies crawls).
+- Toy tips are plain text only: no link, no buy button, no prices.
+- Wording: short, calm, plain words. Never use scores, grades, 'behind' or 'ahead'.
+- Mobile first. Big tap targets. The main flow must work with one thumb.
+- Idea drawings are simple SVG files in the repo.
+- Keep it simple: small files, clear names, no unneeded libraries.
 
 ## How to verify work
-- Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`; all must pass.
-- Run the app and walk through the changed screens at 390px width. Compare each with the matching screen in `/prototype`.
-- Check that the main flow (open, tap skills, see idea) takes under 30 seconds and few taps.
-- Check that the partner link is read-only and works without sign-in in a private window.
-- Check that no secret appears in browser code or git.
-- Before finishing, confirm no new dependency introduces a hosted service.
+- Run `npm run lint`, `npm run typecheck` and `npm test` before saying a task is done.
+- Run `npm run build` to be sure it builds for Vercel.
+- Compare the screen with the matching screen in `/prototype`.
+- Check the main flow on a phone-sized window: Start, skills, idea, show another, worked, share. An idea must appear in 3 taps or fewer after the skills are chosen.
+- Open a share link in a private window and check that it works with no sign-in and has no edit buttons.
+- Check that no secret key appears in browser code.
+- Never commit secrets. Keep a `.env.example` with names only.
 
 ## Services: hard rule
 Use ONLY these services from the founder's locked go-live plan. Do NOT add any other service, SDK, account or API key
@@ -52,15 +56,14 @@ needs an approval or account the founder doesn't have yet), build a clearly labe
 not connected yet") and list it in the README under "Not working yet", with why and what would make it real.
 
 ## Build milestones
-1. **Set up the project skeleton** - Create a Next.js + TypeScript + Tailwind project next to /prototype, with lint, typecheck, tests, a .env.example listing only the three Supabase setting names, and a README. Confirm it builds.
-2. **Build the screens with sample data** - Rebuild the seven prototype screens (welcome, home, skills, idea, idea-2, worked, share) in mobile-first code using hard-coded sample data. Match the prototype's flow and copy.
-3. **Connect Supabase and create the tables** - Add the database tables (profiles, skills, ideas, profile_skills, idea_feedback, idea_views) as a migration. Turn data access rules on with no public access. Add a server-only Supabase helper using the three settings.
-4. **Load skills and the first ideas** - Write one seed file with the skills by age (6-12 months, with 'makes obsolete' and 'often comes next' links) and 30-40 ideas with objects, steps, safety line and optional toy tip. Add a script to load it. Mark content as draft until the founder's checks are done.
-5. **Remember the baby on this phone** - On first Start, ask for the baby's name and age in months, create a profile, and keep a private owner key on the phone. Store only its hash. Reopening goes straight to Home.
-6. **Make the skills screen smart** - Show about 8-10 skills for the baby's age, add later skills as they are tapped, and hide skills already surpassed. Save taps to the database. Add tests for the walking-hides-crawling case.
-7. **Pick one idea and handle feedback** - Choose one idea that fits the tapped skills, with 'show me another' (avoiding repeats, with the optional text-only toy tip) and 'worked / didn't work' saved to the database. Add tests for idea choice.
-8. **Add the calm 'Nice, noted' note** - After 'worked', show a short, no-score note about what the baby is working on, based on the latest tapped skills. Keep wording calm and with no comparing or medical claims.
-9. **Draw the steps for each idea** - Create simple SVG line drawings for every idea (one image or a short strip per idea), shown on the idea screen. Keep them light and fast to load.
-10. **Add the private partner link** - Create a separate read-only view key. The share screen copies the link and previews what the partner sees: current skills and the latest idea. The link works with no sign-in and shows no edit actions.
-11. **Make it installable and polish it** - Add the web manifest, icons and home-screen install behaviour. Check tap sizes, text size, loading speed, empty states and a Playwright test of the full flow on a phone-size screen.
-12. **Deploy to Vercel and test live** - Connect the code to the founder's Vercel, add the three Supabase settings there, and run the database setup and content load on the live database. No custom domain for v1: use the default Vercel address. Test the full flow and the partner link on a real phone.
+1. **Set up app skeleton and prototype screens** - Create the Next.js and Tailwind project with the 7 screens as static pages copied from /prototype, plus scripts for lint, typecheck, test and build. Add a `.env.example` with the Supabase variable names only.
+2. **Add Supabase database and data access rules** - Wire in Supabase: create migrations for skills, ideas, babies, baby_skills and idea_events with data access rules on and no public access. Add a server-only database helper that uses the three Supabase env vars.
+3. **Load skills and ideas content** - Add a seed file and script for about 30-40 ideas and the skills list. Mark all ideas as not reviewed until the founder checks them; only reviewed ideas show in the app. Include each idea's safety note and an SVG drawing.
+4. **Build welcome, profile and phone memory** - One-tap Start creates Emil's profile (name and age as in the prototype), makes a secret owner token, stores a hash in Supabase and keeps the token in a cookie. Home opens straight away on later visits.
+5. **Build the skills screen with age logic** - Show skills typical for the baby's age first. After each tap, add later skills in the same area and hide skills already implied. Save taps to Supabase. Keep it fast: it is the riskiest step.
+6. **Build the idea screen and show another** - Pick one reviewed idea by the matching rules and show everyday objects, steps and the drawing. 'Show me another' gives a different idea and may include a text-only toy tip with no link.
+7. **Add worked / didn't work and calm note** - Save each tap as an event in Supabase and use it in the next idea choice. 'Worked' leads to the calm 'what Emil is working on' note with no scores or comparing.
+8. **Add the private share link for Jonas** - Create a separate secret view token, a copy-link button for Mara and a read-only page for Jonas showing current skills and the latest idea, with no sign-in. Allow Mara to reset the link.
+9. **Add the private restore link** - Let Mara copy a private restore link that sets up Emil's profile on a new phone. Explain it in one plain sentence and allow resetting it.
+10. **Make it installable, quick and accessible** - Add the web app manifest, icons and an offline fallback page. Check text size, contrast and tap size, and that an idea appears in under 30 seconds in a phone-sized test.
+11. **Deploy to Vercel and run the final check** - Connect the code on GitHub to the founder's Vercel project, add the three Supabase settings in Vercel, run migrations and content on the live Supabase project and deploy to the default Vercel address (no custom domain in v1). Then walk through the full flow on a real phone, including share and restore links.
