@@ -1,30 +1,37 @@
 # Tech stack
 
-Kept simple: one web app, one database, one host. Only the services the founder chose.
+Kept simple: one web app, one database, one host. These are exactly the services chosen in the go-live plan.
 
-| Part | Choice | Why |
-|---|---|---|
-| App | Next.js (App Router) with TypeScript | Deploys to Vercel with no extra setup; one codebase for screens and server code |
-| Look | Tailwind CSS | Quick to match the prototype screens, phone first |
-| Hosting | Vercel | Chosen in the go-live plan. Uses the free vercel.app address because a domain was skipped for v1 |
-| Database | Supabase (Postgres) | Chosen in the go-live plan. Stores skills, ideas, Emil's profile, taps and share links |
-| Access without sign-in | Private tokens, no accounts | Chosen: 'Supabase (private share link, no sign-in)'. Mara's phone holds a secret cookie; Jonas gets a separate read-only link |
-| Drawings | Simple SVG files in the app | No image service needed; fast to load |
-| Installable | Web app manifest and icons | Lets people add it to the phone home screen. No extra libraries |
-| Checks | Vitest for the skill and idea logic, ESLint, TypeScript | Local developer checks only, not hosted services |
+## Chosen services
+- **Hosting: Vercel.** Runs the app from the founder's own Vercel account. No settings needed for hosting itself.
+- **Database: Supabase** (Postgres). Stores skills, the 30-40 ideas, baby profiles, skill taps and 'worked / didn't work' taps.
+- **Private link access: Supabase** (no sign-in). Each baby profile has a private owner key (kept on Mara's phone) and a separate read-only view key (in Jonas's link). Both are long random keys stored hashed in the database.
+- **Domain: skipped for v1.** Use the free address Vercel gives.
 
-## How data access works
-- Emil's profile is created on the first Start tap. The server makes a long random owner token, saves only its hash, and sends the token to the phone in a secure cookie.
-- A separate long random share token is created for Jonas. His page is read-only and shows only Emil's name, current skills and latest idea.
-- All reads and writes of private data go through server code using the Supabase service role key. That key never reaches the browser.
-- Data access rules are on for every table. The skills and ideas library tables allow read-only public access with the anon key. Profile, taps and share tables allow no public access.
-- Mara can make a new share link, which switches off the old one.
+## App
+- **Next.js (App Router) with TypeScript**: deploys well on Vercel; one codebase for screens and small server routes.
+- **Tailwind CSS**: fast, mobile-first styling that matches the prototype.
+- **Installable web app**: a web manifest and icons so it can be added to the home screen. No extra services or push tools.
+- **Drawings**: simple SVG line drawings kept in the code, one set per idea. No image service.
+- **Tests**: Vitest for the logic (skill choice, idea choice) and Playwright for the main flow on a phone-size screen. Both run locally, with no extra accounts.
 
-## Env vars (only these)
+## Why this design
+- No sign-in keeps the 30-second flow. The private link keys protect data instead.
+- All database reads and writes go through server routes using the Supabase server key. The browser never talks to the database directly. Data access rules are turned on for every table with no public access, so a leaked public key reveals nothing.
+- Ideas and skills are seed data in the code, with a short script that loads them, so the founder can review them in one file.
+
+## Settings (environment variables)
 - NEXT_PUBLIC_SUPABASE_URL
 - NEXT_PUBLIC_SUPABASE_ANON_KEY
-- SUPABASE_SERVICE_ROLE_KEY
-- Vercel needs no extra settings of its own.
+- SUPABASE_SERVICE_ROLE_KEY (server only, never sent to the browser)
 
-## Not used on purpose
-No error monitoring, analytics, email or SMS service, social logins, AI provider, payment service, or shop links in v1.
+## Not used
+No analytics, error monitoring, extra AI providers, email or SMS services, payment tools, social logins or other hosted services.
+
+## Data (outline)
+- profiles: id, baby name, birth month or age in months, owner key hash, view key hash, created at.
+- skills: key, label, typical age range, group, 'makes obsolete' list, 'often comes next' list.
+- ideas: id, title, everyday objects, steps, drawing, minimum age, skills needed, 'working on' skill, optional toy tip, safety line.
+- profile_skills: profile, skill, when tapped.
+- idea_feedback: profile, idea, worked or didn't work, when.
+- idea_views: profile, idea, when shown (so the same idea is not repeated soon).
