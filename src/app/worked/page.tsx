@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useBaby } from "@/components/baby-provider";
-import { BackLink, card, smallOutline, smallPrimary } from "@/components/ui";
+import { BackLink, card, smallOutline, smallPrimary, Opening } from "@/components/ui";
 import { useIdea } from "@/lib/use-idea";
 import { fill } from "@/lib/text";
 import { workingOnNote } from "@/lib/working-on";
@@ -12,12 +12,25 @@ import { workingOnNote } from "@/lib/working-on";
 function Worked() {
   const { baby, skills, skillIds } = useBaby();
   const slug = useSearchParams().get("idea") ?? "";
-  const { idea } = useIdea(slug);
-  if (!baby) return null;
+  const { idea, status } = useIdea(slug);
+  if (!baby) return <Opening />;
   if (!idea) {
     return (
       <div className="flex flex-1 flex-col">
-        <BackLink href="/">Back</BackLink>
+        <BackLink href="/">Back to home</BackLink>
+        <div className="my-auto text-center">
+          {status === "loading" ? (
+            <p className="text-slate-600">Getting that ready...</p>
+          ) : (
+            <>
+              <p className="text-lg font-semibold text-slate-900">We could not show that just now.</p>
+              <p className="mt-2 text-sm text-slate-600">Nothing is lost. Please go back to Home.</p>
+              <Link href="/" className={`${smallPrimary} mt-5`}>
+                Done
+              </Link>
+            </>
+          )}
+        </div>
       </div>
     );
   }

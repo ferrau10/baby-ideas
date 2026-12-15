@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBaby } from "@/components/baby-provider";
-import { BackLink, primaryButton } from "@/components/ui";
+import { BackLink, primaryButton, Opening } from "@/components/ui";
 import { skillView } from "@/lib/skills";
 
 export default function SkillsPage() {
@@ -11,7 +11,7 @@ export default function SkillsPage() {
   const { baby, skills, skillIds, skillsStatus, skillsSaveError, retrySkills, tapSkill: tap, nextIdea } = useBaby();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  if (!baby) return null;
+  if (!baby) return <Opening />;
 
   async function showIdea() {
     if (busy) return;

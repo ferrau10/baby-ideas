@@ -90,7 +90,7 @@ export default function StartPage() {
         <button
           type="button"
           onClick={() => setExact((v) => !v)}
-          className="mt-3 py-2 text-sm text-amber-800 underline"
+          className="mt-3 inline-flex min-h-11 items-center text-sm text-amber-800 underline"
         >
           {exact ? "Pick the age in months instead" : "Know the exact birth date?"}
         </button>

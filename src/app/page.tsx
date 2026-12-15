@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useBaby } from "@/components/baby-provider";
 import { InstallHint } from "@/components/install-hint";
-import { Disclaimer, card, primaryButton } from "@/components/ui";
+import { Disclaimer, card, primaryButton, Opening } from "@/components/ui";
 import { useNow } from "@/lib/use-now";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -25,13 +25,13 @@ export default function HomePage() {
   const { baby, last } = useBaby();
   const now = useNow();
 
-  if (!baby) return null;
+  if (!baby) return <Opening />;
 
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-amber-800">Baby ideas</span>
-        <Link href="/share" className="py-2 text-sm text-amber-800 underline">
+        <Link href="/share" className="inline-flex min-h-11 items-center text-sm text-amber-800 underline">
           Share with your partner
         </Link>
       </div>
@@ -64,10 +64,10 @@ export default function HomePage() {
 
       <InstallHint />
 
-      <Link href="/start" className="mt-4 self-start py-2 text-sm text-slate-500 underline">
+      <Link href="/start" className="mt-4 inline-flex min-h-11 items-center self-start text-sm text-slate-500 underline">
         Not {baby.name}? Change baby
       </Link>
-      <Link href="/settings" className="self-start py-2 text-sm text-slate-500 underline">
+      <Link href="/settings" className="inline-flex min-h-11 items-center self-start text-sm text-slate-500 underline">
         Settings
       </Link>
       <Disclaimer />

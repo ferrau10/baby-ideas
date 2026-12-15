@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useBaby } from "@/components/baby-provider";
 import { CopyButton } from "@/components/copy-button";
 import { ShareCard } from "@/components/share-card";
-import { BackLink, card } from "@/components/ui";
+import { BackLink, card, Opening } from "@/components/ui";
 import { findIdea, ideas } from "@/lib/sample-data";
 import { sharePath, type ShareView } from "@/lib/share";
 import { currentSkills } from "@/lib/skills";
@@ -43,7 +43,7 @@ export default function SharePage() {
     };
   }, [ready, demo, baby, attempt]);
 
-  if (!baby) return null;
+  if (!baby) return <Opening />;
   const name = baby.name;
 
   const demoIdea = (last && findIdea(last.ideaId)) || ideas[0];
@@ -159,7 +159,7 @@ export default function SharePage() {
 
       <div className="mt-auto pt-6 text-center">
         {!demo && loaded?.status === "ready" && !confirming && (
-          <button type="button" onClick={() => setConfirming(true)} className="py-2 text-sm text-slate-500 underline">
+          <button type="button" onClick={() => setConfirming(true)} className="inline-flex min-h-11 items-center text-sm text-slate-500 underline">
             Stop sharing this link
           </button>
         )}
@@ -189,7 +189,7 @@ export default function SharePage() {
           </div>
         )}
         {demo && (
-          <Link href="/" className="py-2 text-sm text-slate-500 underline">
+          <Link href="/" className="inline-flex min-h-11 items-center text-sm text-slate-500 underline">
             Back to home
           </Link>
         )}

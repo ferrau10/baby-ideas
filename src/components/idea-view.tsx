@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBaby } from "@/components/baby-provider";
-import { BackLink, card } from "@/components/ui";
+import { BackLink, card, Opening } from "@/components/ui";
 import type { Idea } from "@/lib/ideas";
 import { fill } from "@/lib/text";
 
@@ -14,7 +14,7 @@ export function IdeaView({ idea, position }: { idea: Idea; position: number }) {
   const { baby, rate, nextIdea } = useBaby();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  if (!baby) return null;
+  if (!baby) return <Opening />;
 
   const isFirst = position === 1;
   const name = baby.name;
@@ -66,7 +66,7 @@ export function IdeaView({ idea, position }: { idea: Idea; position: number }) {
       {isFirst ? (
         <BackLink href="/skills">Change skills</BackLink>
       ) : (
-        <button type="button" onClick={() => router.back()} className="self-start py-2 text-sm text-amber-800">
+        <button type="button" onClick={() => router.back()} className="inline-flex min-h-11 items-center self-start text-sm text-amber-800">
           &larr; {position === 2 ? "Back to the first idea" : "Back"}
         </button>
       )}

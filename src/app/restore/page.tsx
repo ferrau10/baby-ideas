@@ -39,7 +39,7 @@ export default function RestorePage() {
             <p className="mt-2 text-sm text-slate-600">
               Open Settings on the phone that already has your baby, and copy the restore link again.
             </p>
-            <Link href="/" className="mt-4 inline-block py-2 text-sm text-amber-800 underline">
+            <Link href="/" className="mt-4 inline-flex min-h-11 items-center text-sm text-amber-800 underline">
               Go to the start
             </Link>
           </>

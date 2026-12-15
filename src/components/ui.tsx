@@ -10,7 +10,7 @@ export const card = "rounded-2xl border border-amber-100 bg-white shadow-sm";
 
 export function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="self-start py-2 text-sm text-amber-800">
+    <Link href={href} className="inline-flex min-h-11 items-center self-start text-sm text-amber-800">
       &larr; {children}
     </Link>
   );
@@ -18,4 +18,13 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
 
 export function Disclaimer() {
   return <p className="mt-auto pt-8 text-center text-xs text-slate-500">Play ideas only. Not medical advice.</p>;
+}
+
+/** A calm placeholder while the app finds out which baby is on this phone. */
+export function Opening() {
+  return (
+    <div className="flex flex-1 items-center justify-center" role="status">
+      <p className="text-slate-600">Opening Baby ideas...</p>
+    </div>
+  );
 }

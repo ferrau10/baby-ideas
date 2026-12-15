@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useBaby } from "@/components/baby-provider";
 import { IdeaView } from "@/components/idea-view";
-import { BackLink } from "@/components/ui";
+import { BackLink, Opening } from "@/components/ui";
 import { useIdea } from "@/lib/use-idea";
 
 function IdeaScreen() {
@@ -13,7 +13,7 @@ function IdeaScreen() {
   const position = Math.min(Math.max(Math.floor(Number(useSearchParams().get("n"))) || 1, 1), 99);
   const { baby } = useBaby();
   const { status, idea } = useIdea(id);
-  if (!baby) return null;
+  if (!baby) return <Opening />;
 
   if (status === "ready" && idea) return <IdeaView key={idea.id} idea={idea} position={position} />;
 
@@ -38,7 +38,7 @@ function IdeaScreen() {
         {status === "missing" && (
           <>
             <p className="text-lg font-semibold text-slate-900">We cannot find that idea.</p>
-            <Link href="/skills" className="mt-4 inline-block py-2 text-sm text-amber-800 underline">
+            <Link href="/skills" className="mt-4 inline-flex min-h-11 items-center text-sm text-amber-800 underline">
               Get a new idea for {baby.name}
             </Link>
           </>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useBaby } from "@/components/baby-provider";
 import { CopyButton } from "@/components/copy-button";
-import { BackLink, card } from "@/components/ui";
+import { BackLink, card, Opening } from "@/components/ui";
 import { restorePath } from "@/lib/share";
 
 const origin = () => window.location.origin;
@@ -33,7 +33,7 @@ export default function SettingsPage() {
     };
   }, [ready, demo, baby, shown, attempt]);
 
-  if (!baby) return null;
+  if (!baby) return <Opening />;
   const link = secret ? `${siteOrigin}${restorePath(secret)}` : "";
 
   return (
@@ -97,13 +97,10 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <p className="mt-4 text-sm text-slate-600">
-        Want your partner to look in? Send them the{" "}
-        <Link href="/share" className="text-amber-800 underline">
-          share link
-        </Link>{" "}
-        instead. It is read-only.
-      </p>
+      <p className="mt-4 text-sm text-slate-600">Want your partner to look in? Send them the share link instead. It is read-only.</p>
+      <Link href="/share" className="inline-flex min-h-11 items-center self-start text-sm text-amber-800 underline">
+        Open the share link screen
+      </Link>
     </div>
   );
 }

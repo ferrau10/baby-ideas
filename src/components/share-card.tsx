@@ -38,7 +38,7 @@ export function ShareCard({ view }: { view: ShareView }) {
             )}
             {idea.steps.length > 0 && (
               <details className="mt-2">
-                <summary className="cursor-pointer py-2 text-sm text-sky-800 underline">See the steps</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm text-sky-800 underline">See the steps</summary>
                 {idea.steps.map((s, i) => (
                   <div key={i} className="mt-3">
                     {s.image && (
