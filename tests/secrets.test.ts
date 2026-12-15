@@ -36,6 +36,12 @@ describe("no secrets reach the browser", () => {
   it("browser code only talks to the app's own /api, never straight to the database", () => {
     for (const f of clientFiles) {
       const code = read(f);
+      // The optional Feedback button is the one exception: it posts to the address in NEXT_PUBLIC_DT_FEEDBACK_URL.
+      if (f.endsWith("feedback-button.tsx")) {
+        expect(code, f).not.toMatch(/supabase\.co|createClient/);
+        expect([...code.matchAll(/process\.env\.\w+/g)].map((m) => m[0])).toEqual(["process.env.NEXT_PUBLIC_DT_FEEDBACK_URL"]);
+        continue;
+      }
       expect(code, f).not.toMatch(/supabase\.co|createClient|process\.env\.(?!NODE_ENV)/);
       for (const m of code.matchAll(/fetch\(\s*[`"']([^`"']+)/g)) expect(m[1], f).toMatch(/^\/api\//);
     }

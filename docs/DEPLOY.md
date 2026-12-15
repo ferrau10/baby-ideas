@@ -23,8 +23,9 @@ do not let it deploy or create accounts. These are the steps to go live on the d
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
-3. Optional: set the Function Region to the one closest to your Supabase project, so each tap is quicker.
-4. Deploy. Keep the default `https://<project>.vercel.app` address.
+3. Optional: `NEXT_PUBLIC_DT_FEEDBACK_URL`. Leave it empty to hide the Feedback button; DT Studio sets it when it is on.
+4. Optional: set the Function Region to the one closest to your Supabase project, so each tap is quicker.
+5. Deploy. Keep the default `https://<project>.vercel.app` address.
 
 ## 3. Check it (about a minute, from your computer)
 

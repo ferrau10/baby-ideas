@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { BabyProvider } from "@/components/baby-provider";
+import { FeedbackButton } from "@/components/feedback-button";
 import { ServiceWorker } from "@/components/service-worker";
 import "./globals.css";
 
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <BabyProvider>{children}</BabyProvider>
             <ServiceWorker />
           </main>
+          <FeedbackButton />
         </div>
       </body>
     </html>

@@ -15,7 +15,7 @@ describe("deploy guide", () => {
       .split("\n")
       .filter((l) => /^[A-Z_]+=/.test(l))
       .map((l) => l.split("=")[0]);
-    expect(names.length).toBe(3);
+    expect(names.length).toBe(4);
     for (const n of names) expect(doc).toContain(n);
   });
 
