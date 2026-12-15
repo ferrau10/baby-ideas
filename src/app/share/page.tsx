@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { useBaby } from "@/components/baby-provider";
 import { BackLink, card } from "@/components/ui";
-import { findIdea, ideas, skills } from "@/lib/sample-data";
+import { findIdea, ideas } from "@/lib/sample-data";
 import { fill } from "@/lib/text";
 
 // Demo only: a made-up link until the private share link is built (milestone 8).
 const DEMO_LINK = "babyideas.vercel.app/j/k7m2q9x4";
 
 export default function SharePage() {
-  const { baby, skillIds, last } = useBaby();
+  const { baby, skills, skillIds, last } = useBaby();
   const [copied, setCopied] = useState(false);
   if (!baby) return null;
 

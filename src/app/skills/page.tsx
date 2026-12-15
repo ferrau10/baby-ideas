@@ -3,16 +3,45 @@
 import { useRouter } from "next/navigation";
 import { useBaby } from "@/components/baby-provider";
 import { BackLink, primaryButton } from "@/components/ui";
-import { ideas, skills } from "@/lib/sample-data";
-import { skillView, toggleSkill } from "@/lib/skills";
+import { ideas } from "@/lib/sample-data";
+import { skillView } from "@/lib/skills";
 
 export default function SkillsPage() {
   const router = useRouter();
-  const { baby, skillIds, setSkillIds } = useBaby();
+  const { baby, skills, skillIds, skillsStatus, skillsSaveError, retrySkills, tapSkill: tap } = useBaby();
   if (!baby) return null;
 
+  if (skillsStatus !== "ready" || skills.length === 0) {
+    return (
+      <div className="flex flex-1 flex-col">
+        <BackLink href="/">Back</BackLink>
+        <div className="my-auto text-center">
+          {skillsStatus === "loading" && <p className="text-slate-600">Getting {baby.name}&apos;s skills...</p>}
+          {skillsStatus === "error" && (
+            <>
+              <p className="text-lg font-semibold text-slate-900">We could not load the skills just now.</p>
+              <p className="mt-2 text-sm text-slate-600">Check your connection and try again. Nothing is lost.</p>
+              <button
+                type="button"
+                onClick={retrySkills}
+                className="mt-5 rounded-xl bg-amber-500 px-6 py-3 font-semibold text-white hover:bg-amber-600"
+              >
+                Try again
+              </button>
+            </>
+          )}
+          {skillsStatus === "ready" && (
+            <>
+              <p className="text-lg font-semibold text-slate-900">No skills to pick from yet.</p>
+              <p className="mt-2 text-sm text-slate-600">Please come back a little later.</p>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   const view = skillView(skills, baby.ageMonths, skillIds);
-  const tap = (id: string) => setSkillIds(toggleSkill(skillIds, id));
   const firstHidden = view.hidden[0];
 
   return (
@@ -73,6 +102,11 @@ export default function SkillsPage() {
         </>
       )}
 
+      {skillsSaveError && (
+        <p role="alert" className="mt-4 text-sm text-red-700">
+          We could not save that tap. Please try again.
+        </p>
+      )}
       <p className="mt-4 text-xs text-slate-500">
         {firstHidden &&
           `We hid earlier skills, like ${firstHidden.plain}, because ${baby.name} already does later ones. `}

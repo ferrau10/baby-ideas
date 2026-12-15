@@ -32,16 +32,22 @@ export async function setOwnerCookie(ownerSecret: string): Promise<void> {
   });
 }
 
-/** The baby for the owner cookie on this request, or null if there is none (or it does not match). */
-export async function currentBaby(now = new Date()): Promise<BabyInfo | null> {
+/** The family for the owner cookie on this request, or null if there is none (or it does not match). */
+export async function currentFamily(): Promise<{ id: string; name: string; birthDate: string } | null> {
   const secret = (await cookies()).get(OWNER_COOKIE)?.value;
   if (!secret || secret.length > 200) return null;
   const { data, error } = await getSupabase()
     .from("families")
-    .select("baby_name, birth_date")
+    .select("id, baby_name, birth_date")
     .eq("owner_secret_hash", hashSecret(secret))
     .maybeSingle();
   if (error) throw new Error("Could not read the family.");
   if (!data) return null;
-  return { name: data.baby_name as string, ageMonths: ageInMonths(data.birth_date as string, now) };
+  return { id: data.id as string, name: data.baby_name as string, birthDate: data.birth_date as string };
+}
+
+/** The baby for the owner cookie on this request, or null if there is none (or it does not match). */
+export async function currentBaby(now = new Date()): Promise<BabyInfo | null> {
+  const family = await currentFamily();
+  return family ? { name: family.name, ageMonths: ageInMonths(family.birthDate, now) } : null;
 }

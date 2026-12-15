@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { birthDateForAge } from "@/lib/baby";
+import { skills as demoSkills } from "@/lib/sample-data";
+import { toggleSkill, type Skill } from "@/lib/skills";
 
 export type Baby = { name: string; ageMonths: number };
 export type LastIdea = { ideaId: string; outcome: "worked" | "didnt"; at: string };
@@ -19,7 +21,15 @@ type Ctx = {
   /** true when the database is not connected and the baby is kept in this browser only */
   demo: boolean;
   startBaby: (input: { name: string; ageMonths: number; birthDate?: string }) => Promise<StartResult>;
-  setSkillIds: (ids: string[]) => void;
+  /** The skills list: from the database, or the built-in demo list when the database is not connected. */
+  skills: Skill[];
+  /** "loading" until the skills are known, "error" if they could not be loaded. */
+  skillsStatus: "loading" | "ready" | "error";
+  /** Set when the last tap could not be saved. */
+  skillsSaveError: boolean;
+  retrySkills: () => void;
+  /** Taps or un-taps a skill and saves it. */
+  tapSkill: (id: string) => void;
   rate: (ideaId: string, outcome: LastIdea["outcome"]) => void;
 };
 
@@ -64,6 +74,9 @@ function subscribe(listener: () => void) {
 
 type Load = { status: "loading" | "ready" | "error"; configured: boolean; baby: Baby | null };
 
+type Remote = { status: "loading" | "ready" | "error"; skills: Skill[]; tapped: string[]; saveError: boolean };
+const remoteLoading: Remote = { status: "loading", skills: [], tapped: [], saveError: false };
+
 const BabyContext = createContext<Ctx | null>(null);
 
 export function BabyProvider({ children }: { children: React.ReactNode }) {
@@ -88,6 +101,59 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
   const demo = load.status === "ready" && !load.configured;
   const baby = demo ? local.demoBaby : load.baby;
 
+  // Skills: from the database when connected (and a baby is saved), otherwise the demo list kept in this browser.
+  const [remote, setRemote] = useState<Remote>(remoteLoading);
+  const [skillsAttempt, setSkillsAttempt] = useState(0);
+  const hasRemoteBaby = load.status === "ready" && load.configured && load.baby !== null;
+
+  useEffect(() => {
+    if (!hasRemoteBaby) return;
+    let cancelled = false;
+    fetch("/api/skills", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("unavailable");
+        return (await res.json()) as { skills: Skill[]; tapped: string[] };
+      })
+      .then((data) => !cancelled && setRemote({ status: "ready", skills: data.skills, tapped: data.tapped, saveError: false }))
+      .catch(() => !cancelled && setRemote({ ...remoteLoading, status: "error" }));
+    return () => {
+      cancelled = true;
+    };
+  }, [hasRemoteBaby, skillsAttempt]);
+
+  const retrySkills = useCallback(() => {
+    setRemote(remoteLoading);
+    setSkillsAttempt((a) => a + 1);
+  }, []);
+
+  const remoteTapped = remote.tapped;
+  const tapSkill = useCallback(
+    (id: string) => {
+      if (demo) {
+        write({ ...read(), skillIds: toggleSkill(read().skillIds, id) });
+        return;
+      }
+      const on = !remoteTapped.includes(id);
+      const set = (value: boolean, saveError: boolean) =>
+        setRemote((r) => ({
+          ...r,
+          tapped: value ? [...r.tapped.filter((t) => t !== id), id] : r.tapped.filter((t) => t !== id),
+          saveError,
+        }));
+      set(on, false);
+      fetch("/api/skills", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ skillId: id, on }),
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error("not saved");
+        })
+        .catch(() => set(!on, true));
+    },
+    [demo, remoteTapped],
+  );
+
   const startBaby = useCallback<Ctx["startBaby"]>(async ({ name, ageMonths, birthDate }) => {
     const date = birthDate || birthDateForAge(ageMonths, new Date());
     try {
@@ -104,6 +170,8 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
       const data = (await res.json()) as { baby?: Baby; error?: string };
       if (!res.ok || !data.baby) return { ok: false, error: data.error ?? "We could not save just now. Please try again." };
       write({ demoBaby: null, skillIds: [], last: null });
+      setRemote(remoteLoading);
+      setSkillsAttempt((a) => a + 1);
       setLoad({ status: "ready", configured: true, baby: data.baby });
       return { ok: true };
     } catch {
@@ -111,7 +179,6 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const setSkillIds = useCallback((skillIds: string[]) => write({ ...read(), skillIds }), []);
   const rate = useCallback(
     (ideaId: string, outcome: LastIdea["outcome"]) =>
       write({ ...read(), last: { ideaId, outcome, at: new Date().toISOString() } }),
@@ -121,15 +188,19 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<Ctx>(
     () => ({
       baby,
-      skillIds: local.skillIds,
+      skillIds: demo ? local.skillIds : remote.tapped,
+      skills: demo ? demoSkills : remote.skills,
+      skillsStatus: demo ? ("ready" as const) : remote.status,
+      skillsSaveError: remote.saveError,
+      retrySkills,
+      tapSkill,
       last: local.last,
       ready: load.status === "ready",
       demo,
       startBaby,
-      setSkillIds,
       rate,
     }),
-    [baby, local.skillIds, local.last, load.status, demo, startBaby, setSkillIds, rate],
+    [baby, demo, local.skillIds, local.last, remote, retrySkills, tapSkill, load.status, startBaby, rate],
   );
 
   if (load.status === "error") {

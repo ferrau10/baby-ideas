@@ -1,4 +1,38 @@
-import type { Skill } from "./sample-data";
+export type Skill = {
+  /** The skill's short name in the database (its slug), e.g. "crawls". */
+  id: string;
+  label: string;
+  /** Used in a sentence, e.g. "We hid earlier skills, like rolling over". */
+  plain: string;
+  /** Typical age in months. */
+  from: number;
+  /** Later skills only appear once one of these has been tapped. */
+  suggestedBy: string[];
+  /** Earlier skills hidden once this one is tapped. */
+  replaces: string[];
+};
+
+/** A row of the skills table (or of supabase/seed/skills.json). */
+export type SkillRow = {
+  slug: string;
+  label: string;
+  plain: string;
+  from_month: number;
+  sort_order: number;
+  replaces: string[] | null;
+  suggested_by: string[] | null;
+};
+
+export function rowToSkill(row: SkillRow): Skill {
+  return {
+    id: row.slug,
+    label: row.label,
+    plain: row.plain,
+    from: row.from_month,
+    suggestedBy: row.suggested_by ?? [],
+    replaces: row.replaces ?? [],
+  };
+}
 
 export type SkillView = {
   /** Skills common around the baby's age. */

@@ -1,0 +1,160 @@
+[
+  {
+    "slug": "rolls-over",
+    "label": "Rolls over",
+    "plain": "rolling over",
+    "emoji": null,
+    "from_month": 4,
+    "to_month": null,
+    "sort_order": 10,
+    "replaces": [],
+    "suggested_by": []
+  },
+  {
+    "slug": "sits-support",
+    "label": "Sits with a little help",
+    "plain": "sitting with help",
+    "emoji": null,
+    "from_month": 5,
+    "to_month": null,
+    "sort_order": 20,
+    "replaces": [],
+    "suggested_by": []
+  },
+  {
+    "slug": "sits-alone",
+    "label": "Sits alone",
+    "plain": "sitting alone",
+    "emoji": null,
+    "from_month": 6,
+    "to_month": null,
+    "sort_order": 30,
+    "replaces": [
+      "sits-support"
+    ],
+    "suggested_by": []
+  },
+  {
+    "slug": "bangs",
+    "label": "Bangs things",
+    "plain": "banging things",
+    "emoji": null,
+    "from_month": 6,
+    "to_month": null,
+    "sort_order": 40,
+    "replaces": [],
+    "suggested_by": []
+  },
+  {
+    "slug": "passes",
+    "label": "Passes hand to hand",
+    "plain": "passing things hand to hand",
+    "emoji": null,
+    "from_month": 6,
+    "to_month": null,
+    "sort_order": 50,
+    "replaces": [],
+    "suggested_by": []
+  },
+  {
+    "slug": "babbles",
+    "label": "Babbles",
+    "plain": "babbling",
+    "emoji": null,
+    "from_month": 6,
+    "to_month": null,
+    "sort_order": 60,
+    "replaces": [],
+    "suggested_by": []
+  },
+  {
+    "slug": "crawls",
+    "label": "Crawls",
+    "plain": "crawling",
+    "emoji": null,
+    "from_month": 7,
+    "to_month": null,
+    "sort_order": 70,
+    "replaces": [
+      "rolls-over",
+      "sits-support"
+    ],
+    "suggested_by": []
+  },
+  {
+    "slug": "pulls-up",
+    "label": "Pulls up to stand",
+    "plain": "pulling up to stand",
+    "emoji": null,
+    "from_month": 8,
+    "to_month": null,
+    "sort_order": 80,
+    "replaces": [
+      "sits-support"
+    ],
+    "suggested_by": []
+  },
+  {
+    "slug": "cruises",
+    "label": "Cruises along furniture",
+    "plain": "cruising",
+    "emoji": null,
+    "from_month": 9,
+    "to_month": null,
+    "sort_order": 90,
+    "replaces": [],
+    "suggested_by": [
+      "pulls-up",
+      "crawls"
+    ]
+  },
+  {
+    "slug": "waves",
+    "label": "Waves bye-bye",
+    "plain": "waving",
+    "emoji": null,
+    "from_month": 9,
+    "to_month": null,
+    "sort_order": 100,
+    "replaces": [],
+    "suggested_by": [
+      "pulls-up",
+      "babbles"
+    ]
+  },
+  {
+    "slug": "stands-alone",
+    "label": "Stands alone for a moment",
+    "plain": "standing alone",
+    "emoji": null,
+    "from_month": 10,
+    "to_month": null,
+    "sort_order": 110,
+    "replaces": [],
+    "suggested_by": [
+      "pulls-up",
+      "cruises"
+    ]
+  },
+  {
+    "slug": "walks",
+    "label": "Walks",
+    "plain": "walking",
+    "emoji": null,
+    "from_month": 11,
+    "to_month": null,
+    "sort_order": 120,
+    "replaces": [
+      "crawls",
+      "cruises",
+      "pulls-up",
+      "stands-alone",
+      "sits-support",
+      "rolls-over"
+    ],
+    "suggested_by": [
+      "stands-alone",
+      "cruises"
+    ]
+  }
+]

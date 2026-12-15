@@ -1,40 +1,11 @@
 // Built-in sample content so the whole flow can be clicked end to end.
-// Milestones 5 and 6 replace this with skills and ideas from the database.
+// Skills now come from the database (milestone 5); ideas follow in milestones 6 and 9.
 
-export type Skill = {
-  id: string;
-  label: string;
-  /** Used in a sentence, e.g. "We hid earlier skills, like rolling over". */
-  plain: string;
-  /** Typical age in months. */
-  from: number;
-  /** Later skills only appear once one of these has been tapped. */
-  suggestedBy: string[];
-  /** Earlier skills hidden once this one is tapped. */
-  replaces: string[];
-};
+import seedSkills from "../../supabase/seed/skills.json";
+import { rowToSkill, type Skill, type SkillRow } from "./skills";
 
-export const skills: Skill[] = [
-  { id: "rolls-over", label: "Rolls over", plain: "rolling over", from: 4, suggestedBy: [], replaces: [] },
-  { id: "sits-support", label: "Sits with a little help", plain: "sitting with help", from: 5, suggestedBy: [], replaces: [] },
-  { id: "sits-alone", label: "Sits alone", plain: "sitting alone", from: 6, suggestedBy: [], replaces: ["sits-support"] },
-  { id: "bangs", label: "Bangs things", plain: "banging things", from: 6, suggestedBy: [], replaces: [] },
-  { id: "passes", label: "Passes hand to hand", plain: "passing things hand to hand", from: 6, suggestedBy: [], replaces: [] },
-  { id: "babbles", label: "Babbles", plain: "babbling", from: 6, suggestedBy: [], replaces: [] },
-  { id: "crawls", label: "Crawls", plain: "crawling", from: 7, suggestedBy: [], replaces: ["rolls-over", "sits-support"] },
-  { id: "pulls-up", label: "Pulls up to stand", plain: "pulling up to stand", from: 8, suggestedBy: [], replaces: ["sits-support"] },
-  { id: "cruises", label: "Cruises along furniture", plain: "cruising", from: 9, suggestedBy: ["pulls-up", "crawls"], replaces: [] },
-  { id: "waves", label: "Waves bye-bye", plain: "waving", from: 9, suggestedBy: ["pulls-up", "babbles"], replaces: [] },
-  { id: "stands-alone", label: "Stands alone for a moment", plain: "standing alone", from: 10, suggestedBy: ["pulls-up", "cruises"], replaces: [] },
-  {
-    id: "walks",
-    label: "Walks",
-    plain: "walking",
-    from: 11,
-    suggestedBy: ["stands-alone", "cruises"],
-    replaces: ["crawls", "cruises", "pulls-up", "stands-alone", "sits-support", "rolls-over"],
-  },
-];
+// Demo skills: the same list as supabase/seed/skills.json, used only when the database is not connected.
+export const skills: Skill[] = (seedSkills as SkillRow[]).map(rowToSkill);
 
 export type IdeaStep = { text: string; image: string; alt: string };
 
