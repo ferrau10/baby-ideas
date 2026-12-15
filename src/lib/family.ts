@@ -1,0 +1,47 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { ageInMonths, type NewBaby } from "@/lib/baby";
+import { hashSecret, newSecret } from "@/lib/secrets";
+import { getSupabase } from "@/lib/supabase-server";
+
+export const OWNER_COOKIE = "baby_owner";
+const ONE_YEAR = 60 * 60 * 24 * 365;
+
+export type BabyInfo = { name: string; ageMonths: number };
+
+/** Creates the family and returns the owner secret, which only ever goes into the cookie. */
+export async function createFamily(baby: NewBaby): Promise<string> {
+  const ownerSecret = newSecret();
+  const { error } = await getSupabase().from("families").insert({
+    baby_name: baby.name,
+    birth_date: baby.birthDate,
+    owner_secret_hash: hashSecret(ownerSecret),
+    share_secret: newSecret(),
+  });
+  if (error) throw new Error("Could not save the family.");
+  return ownerSecret;
+}
+
+export async function setOwnerCookie(ownerSecret: string): Promise<void> {
+  (await cookies()).set(OWNER_COOKIE, ownerSecret, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: ONE_YEAR,
+  });
+}
+
+/** The baby for the owner cookie on this request, or null if there is none (or it does not match). */
+export async function currentBaby(now = new Date()): Promise<BabyInfo | null> {
+  const secret = (await cookies()).get(OWNER_COOKIE)?.value;
+  if (!secret || secret.length > 200) return null;
+  const { data, error } = await getSupabase()
+    .from("families")
+    .select("baby_name, birth_date")
+    .eq("owner_secret_hash", hashSecret(secret))
+    .maybeSingle();
+  if (error) throw new Error("Could not read the family.");
+  if (!data) return null;
+  return { name: data.baby_name as string, ageMonths: ageInMonths(data.birth_date as string, now) };
+}

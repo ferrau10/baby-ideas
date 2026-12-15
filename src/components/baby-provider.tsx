@@ -1,31 +1,40 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { birthDateForAge } from "@/lib/baby";
 
 export type Baby = { name: string; ageMonths: number };
 export type LastIdea = { ideaId: string; outcome: "worked" | "didnt"; at: string };
 
-type State = { baby: Baby | null; skillIds: string[]; last: LastIdea | null };
+type Local = { demoBaby: Baby | null; skillIds: string[]; last: LastIdea | null };
+type StartResult = { ok: true } | { ok: false; error: string };
 
-type Ctx = State & {
+type Ctx = {
+  baby: Baby | null;
+  skillIds: string[];
+  last: LastIdea | null;
+  /** true once we know whether this phone already has a baby */
   ready: boolean;
-  startBaby: (baby: Baby) => void;
+  /** true when the database is not connected and the baby is kept in this browser only */
+  demo: boolean;
+  startBaby: (input: { name: string; ageMonths: number; birthDate?: string }) => Promise<StartResult>;
   setSkillIds: (ids: string[]) => void;
   rate: (ideaId: string, outcome: LastIdea["outcome"]) => void;
 };
 
 const KEY = "baby-ideas-sample";
-const empty: State = { baby: null, skillIds: [], last: null };
+const empty: Local = { demoBaby: null, skillIds: [], last: null };
 
 /*
- * Sample-data stand-in: keeps the baby, skills and last idea in this browser only,
- * so the flow can be clicked end to end. Milestone 4 saves these in the database.
+ * The baby is saved in the database and remembered with a private cookie.
+ * Skills and the last idea are still kept in this browser only (milestones 5 and 7 move them).
+ * If the database is not connected yet, the baby is kept here too, so the app can still be tried.
  */
-let current: State | null = null;
+let current: Local | null = null;
 const listeners = new Set<() => void>();
 
-function read(): State {
+function read(): Local {
   if (current) return current;
   try {
     const raw = window.localStorage.getItem(KEY);
@@ -36,7 +45,7 @@ function read(): State {
   return current!;
 }
 
-function write(next: State) {
+function write(next: Local) {
   current = next;
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
@@ -53,15 +62,55 @@ function subscribe(listener: () => void) {
   };
 }
 
-const noopSubscribe = () => () => {};
+type Load = { status: "loading" | "ready" | "error"; configured: boolean; baby: Baby | null };
+
 const BabyContext = createContext<Ctx | null>(null);
 
 export function BabyProvider({ children }: { children: React.ReactNode }) {
-  const state = useSyncExternalStore(subscribe, read, () => empty);
-  // false while rendering on the server and on the first browser render
-  const ready = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const local = useSyncExternalStore(subscribe, read, () => empty);
+  const [load, setLoad] = useState<Load>({ status: "loading", configured: true, baby: null });
+  const [attempt, setAttempt] = useState(0);
 
-  const startBaby = useCallback((baby: Baby) => write({ baby, skillIds: [], last: null }), []);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/baby", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("unavailable");
+        return (await res.json()) as { configured: boolean; baby: Baby | null };
+      })
+      .then((data) => !cancelled && setLoad({ status: "ready", configured: data.configured, baby: data.baby }))
+      .catch(() => !cancelled && setLoad({ status: "error", configured: true, baby: null }));
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  const demo = load.status === "ready" && !load.configured;
+  const baby = demo ? local.demoBaby : load.baby;
+
+  const startBaby = useCallback<Ctx["startBaby"]>(async ({ name, ageMonths, birthDate }) => {
+    const date = birthDate || birthDateForAge(ageMonths, new Date());
+    try {
+      const res = await fetch("/api/baby", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, birthDate: date }),
+      });
+      if (res.status === 503 && ((await res.clone().json().catch(() => null)) as { error?: string } | null)?.error === "not_configured") {
+        write({ demoBaby: { name, ageMonths }, skillIds: [], last: null });
+        setLoad({ status: "ready", configured: false, baby: null });
+        return { ok: true };
+      }
+      const data = (await res.json()) as { baby?: Baby; error?: string };
+      if (!res.ok || !data.baby) return { ok: false, error: data.error ?? "We could not save just now. Please try again." };
+      write({ demoBaby: null, skillIds: [], last: null });
+      setLoad({ status: "ready", configured: true, baby: data.baby });
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "We could not save just now. Please check your connection and try again." };
+    }
+  }, []);
+
   const setSkillIds = useCallback((skillIds: string[]) => write({ ...read(), skillIds }), []);
   const rate = useCallback(
     (ideaId: string, outcome: LastIdea["outcome"]) =>
@@ -69,10 +118,39 @@ export function BabyProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const value = useMemo(
-    () => ({ ...state, ready, startBaby, setSkillIds, rate }),
-    [state, ready, startBaby, setSkillIds, rate],
+  const value = useMemo<Ctx>(
+    () => ({
+      baby,
+      skillIds: local.skillIds,
+      last: local.last,
+      ready: load.status === "ready",
+      demo,
+      startBaby,
+      setSkillIds,
+      rate,
+    }),
+    [baby, local.skillIds, local.last, load.status, demo, startBaby, setSkillIds, rate],
   );
+
+  if (load.status === "error") {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <p className="text-lg font-semibold text-slate-900">We could not open your saved baby just now.</p>
+        <p className="mt-2 text-sm text-slate-600">Check your connection and try again. Nothing is lost.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoad({ status: "loading", configured: true, baby: null });
+            setAttempt((a) => a + 1);
+          }}
+          className="mt-5 rounded-xl bg-amber-500 px-6 py-3 font-semibold text-white hover:bg-amber-600"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   return <BabyContext.Provider value={value}>{children}</BabyContext.Provider>;
 }
 

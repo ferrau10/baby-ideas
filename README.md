@@ -31,6 +31,7 @@ Open this repo in Claude Code and ask: "Build milestone 1 from the README."
 The prototype is published by GitHub Pages (see `.github/workflows/pages.yml`).
 
 ## Not working yet
-- **Sample data (milestone 2):** the baby, skills and last idea are kept in this browser only, and there are two built-in ideas. The database and real ideas come in milestones 3 to 9.
+- **Sample data:** skills and the last idea are kept in this browser only, and there are two built-in ideas. Skills come from the database in milestone 5, ideas in milestones 6 and 9, and worked / didn't work taps in milestone 7.
+- **Saved baby (milestone 4):** Start saves the baby's name and birth date in Supabase and keeps this phone signed in with a private cookie. Until the three Supabase settings are set and the migration has been run, Start shows "Demo: not connected yet" and keeps the baby in this browser only. Tapping "Change baby" starts a new baby; the old one stays in the database and can only be reopened with the restore link (milestone 8).
 - **Share link (Demo: not connected yet):** the link on the share screen is made up and opens nothing. It becomes a real private link in milestone 8.
 - **Database (milestone 3):** the tables exist as a migration in `supabase/migrations/`, but nothing in the screens uses them yet. The founder must run the migration in their Supabase project (SQL editor, or `supabase db push`) and put the three Supabase settings in `.env.local` (and later in Vercel). Then open `/api/health`: it says `connected` when it works, `not_configured` if the settings are missing, and `no_tables` if the migration has not been run.

@@ -9,16 +9,28 @@ const AGES = [6, 7, 8, 9, 10, 11, 12];
 
 export default function StartPage() {
   const router = useRouter();
-  const { startBaby } = useBabyState();
+  const { startBaby, demo } = useBabyState();
   const [name, setName] = useState("");
   const [age, setAge] = useState(9);
+  const [exact, setExact] = useState(false);
+  const [birthDate, setBirthDate] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const trimmed = name.trim();
+  const needsDate = exact && !birthDate;
 
-  function start(e: React.FormEvent) {
+  async function start(e: React.FormEvent) {
     e.preventDefault();
-    if (!trimmed) return;
-    startBaby({ name: trimmed, ageMonths: age });
-    router.push("/");
+    if (!trimmed || needsDate || saving) return;
+    setSaving(true);
+    setError("");
+    const result = await startBaby({ name: trimmed, ageMonths: age, birthDate: exact ? birthDate : undefined });
+    if (result.ok) {
+      router.push("/");
+    } else {
+      setError(result.error);
+      setSaving(false);
+    }
   }
 
   return (
@@ -47,6 +59,16 @@ export default function StartPage() {
         <p className="mt-4 text-sm font-semibold text-slate-700" id="age-label">
           How old is {trimmed || "your baby"}?
         </p>
+        {exact ? (
+          <input
+            type="date"
+            aria-labelledby="age-label"
+            value={birthDate}
+            max={new Date().toISOString().slice(0, 10)}
+            onChange={(e) => setBirthDate(e.target.value)}
+            className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-3 text-slate-900"
+          />
+        ) : (
         <div className="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="age-label">
           {AGES.map((m) => (
             <button
@@ -64,14 +86,32 @@ export default function StartPage() {
             </button>
           ))}
         </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setExact((v) => !v)}
+          className="mt-3 py-2 text-sm text-amber-800 underline"
+        >
+          {exact ? "Pick the age in months instead" : "Know the exact birth date?"}
+        </button>
       </div>
 
-      <button type="submit" disabled={!trimmed} className={`${primaryButton} mt-6 py-5 disabled:opacity-50`}>
-        Start
+      <button type="submit" disabled={!trimmed || needsDate || saving} className={`${primaryButton} mt-6 py-5 disabled:opacity-50`}>
+        {saving ? "Saving…" : "Start"}
       </button>
+      {error && (
+        <p role="alert" className="mt-3 text-center text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
       <p className="mt-3 text-center text-sm text-slate-600">
         No account and no password. {trimmed || "Your baby"} is remembered on this phone.
       </p>
+      {demo && (
+        <p className="mt-2 text-center text-xs font-semibold text-amber-800">
+          Demo: not connected yet. {trimmed || "Your baby"} is kept in this browser only.
+        </p>
+      )}
       <Disclaimer />
     </form>
   );
